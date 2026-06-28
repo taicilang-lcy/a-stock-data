@@ -292,14 +292,15 @@ EM_SESSION.headers.update({"User-Agent": UA})
 EM_MIN_INTERVAL = 1.0          # 两次东财请求最小间隔(秒)；批量筛选建议调大到 1.5~2
 _em_last_call = [0.0]          # 模块级上次请求时间戳
 
-# 连接级自动重试：东财 push2/datacenter 偶发 502/503/504 或连接重置（#18/#25 反映的
+# 连接级自动重试：东财 push2/datacenter 偶发 429/5xx 或连接重置（#18/#25 反映的
 # 住宅 IP 间歇风控），在 em_get 的串行节流之外叠加 urllib3 自动重试——不改变限流语义，
-# 只对连接级/瞬态 HTTP 错误重试。urllib3 不可用时静默降级为不重试。
+# 只对瞬态 HTTP 错误重试。注意 403 不重试（东财风控信号，重试无益反而加重，按
+# EM_MIN_INTERVAL 降频应对）。urllib3 不可用时静默降级为不重试。
 try:
     from requests.adapters import HTTPAdapter
     from urllib3.util.retry import Retry
-    _EM_RETRY = Retry(total=3, connect=3, read=2, backoff_factor=0.5,
-                      status_forcelist=(502, 503, 504),
+    _EM_RETRY = Retry(total=3, connect=3, read=2, backoff_factor=0.6,
+                      status_forcelist=(429, 500, 502, 503, 504),
                       allowed_methods=frozenset(["GET", "POST"]),
                       raise_on_status=False)
     _EM_ADAPTER = HTTPAdapter(max_retries=_EM_RETRY)
@@ -351,10 +352,17 @@ from mootdx.quotes import Quotes
 client = tdx_client()  # 见 Prerequisites 的 tdx_client() helper（规避 0.11.x BESTIP bug；等价 Quotes.factory(market='std')）
 
 # === K线数据 ===
-# market: 0=深圳, 1=上海
-# category: 4=日线, 5=周线, 6=月线, 7=1分钟, 8=5分钟, 9=15分钟, 10=30分钟, 11=60分钟
-klines = client.bars(symbol='688017', category=4, offset=10)
+# ⚠️ 参数名是 frequency（不是 category！传 category 会被 **kwargs 静默吞掉，
+#    永远退化成默认 frequency=9 日线，拿不到分钟数据）。
+# mootdx 0.11.7 实测频率值表：
+#   0=5分钟  1=15分钟  2=30分钟  3=60分钟(1小时)  4=日线  5=周线  6=月线
+#   8=1分钟  9=日线(默认)  10=季线  11=年线        （7=1分钟除权口径,少用）
+klines = client.bars(symbol='688017', frequency=9, offset=10)    # 日线
+min1   = client.bars(symbol='688017', frequency=8, offset=240)   # 1分钟（一个交易日≈240根）
+min5   = client.bars(symbol='688017', frequency=0, offset=48)    # 5分钟
 # 返回: open, close, high, low, vol, amount, datetime
+# ⚠️ 复权：bars 返回【不复权】原始价（通达信原始数据，无 adjust 参数）。
+#    跨除权除息日做估值/回测前需自行复权，或改用带前复权的日K数据源（腾讯财经）。
 
 # === 实时报价 ===
 quotes = client.quotes(symbol=['688017', '300476'])
