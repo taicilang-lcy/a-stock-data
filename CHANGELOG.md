@@ -1,5 +1,30 @@
 # Changelog
 
+## v3.4.0-lcy.3 — 2026-07-12（fork: taicilang-lcy/a-stock-data）
+
+> **全量同步 upstream v3.2.5 → v3.4.0**（base 由 v3.2.4 推进到 v3.4.0），逐个 cherry-pick 4 个 upstream 提交；**保留全部 lcy.1/lcy.2 的 P0/P1 修复**（合并冲突处一律取 fork 更严版本）。端点 28 → 43，数据源 13 → 15，层数 7 → 10。
+
+### 同步（来自 upstream，cherry-pick）
+- **v3.2.5（`8f72540`）— mootdx 分钟K线修复 #31（CRITICAL，fork 此前缺失）**：`client.bars()` 参数名 `category`→`frequency`（旧名被 `**kwargs` 静默吞掉，恒退化日线，分钟/周/月数据全失效且不报错）；按 mootdx 0.11.7 源码重写频率值表（旧表整段错误）；补「bars 返回不复权原始价」警示。
+- **v3.3.0（`bcda405`）— 新增三层**：Layer 8 打板层（东财涨停/炸板/跌停/昨涨停四池 + 同花顺涨停揭秘 + 打板情绪速算）、Layer 9 ETF期权层（T型报价/希腊字母/IV，新浪源）、Layer 10 舆情互动层（互动易问答/同花顺热榜/东财人气榜/概念命中）。端点 28 → 40，层数 7 → 10。
+- **v3.3.1（`8b11251`）— docs**：description 收窄触发范围（#29，仅「需要写代码取数」时加载，概念解释/观点讨论不再误触发）；README 官方定调单文件形态（#21/#22/#27，长期不拆分）。
+- **v3.4.0（`9ed665c`）— 接口质量修复 + 备用源韧性层**：§5.2 财联社快讯复活（官方 v1 API + 本地签名 `md5(sha1(排序query))`，零 key）；新增「备用源速查 & 降级策略」+ 3 个官方备胎函数（`dragon_tiger_backup`/`fund_flow_backup`/`announcements_backup`，端点 40→43、数据源 13→15）；§3.6 解禁字段修复（东财改列名致 `type`/`shares` 恒空 → `FREE_SHARES_TYPE`/`FREE_SHARES` + 新增 `able_shares`）；§3.7 行业排名排序修复（clist 补 `fid=f3`）；§3.2 深股通标注（sgt 不可靠，权威北向指向 HKEX）；顶部「端点路由速查」总表 + FAQ 扩充。
+
+### 冲突解决（保留 fork 定制）
+- **description**：取 upstream v3.3.1 收窄版（窄触发）+ v3.4.0（43端点/备胎降级）正文，**保留 fork 的 `前置：mootdx/iwencai/requirements.txt` 尾注**。
+- **`em_get` Retry（auto-merge 产生重复块，已合并）**：fork（lcy.1）与 upstream v3.2.5 各加了一段 `urllib3.Retry`，cherry-pick 自动合并成两段 → 合并为单段，取两边最优：保留 fork 的 `raise_on_status=False` + `allowed_methods=GET/POST`（部分东财端点用 POST）+ `read=2/connect=3` 粒度，采纳 upstream 的 `status_forcelist=(429,500,502,503,504)`（多 429/500）+ `backoff_factor=0.6`；403 不重试（风控信号）。
+- **`download_pdf` 路径清洗（保留 fork 更严版）**：upstream v3.2.5 只做简单 `[:40]` 截断；**保留 fork 的 `_ILLEGAL=[\x00-\x1f\\/:*?"<>|]`（含控制字符/null字节）+ date `^\d{4}-\d{2}-\d{2}$` 校验**。
+- **`full_valuation` EPS 按列名（保留 fork 版）**：fork 与 upstream v3.2.5 同修（按列名取「均值」/「机构」），保留 fork 版（含 `_num()` 处理 price/mcap/pe/pb 残留裸 float，停牌股不崩）。
+- **版本号 / 依赖矩阵 / CHANGELOG 顶部 / CLAUDE.md / .gitignore**：均为 fork 定制，逐处保留；CHANGELOG 未逐版本抄 upstream 条目，改为本条统一记录。
+- **未碰的 fork 独有项（无冲突，自动存活）**：腾讯 `_to_float` 停牌容错、`eastmoney_reports` 的 `q_type` 参数 + `raise ValueError` code guard、`requirements.txt`（`mootdx>=0.10.5` 无上界 + `lxml`/`urllib3`）。
+
+### 测试
+- SKILL.md 全部 python 代码块通过 `ast` 语法校验（4 次 cherry-pick 冲突解决 + em_get 去重后无回归）。
+- 8 个 lcy 标记（`_ILLEGAL`+date 校验、`raise_on_status=False`、`_to_float`、`eps_col`/`_num`、`q_type` guard、`requirements.txt`、`CLAUDE.md`、`.gitignore`）逐一 grep 确认存活。
+- 合入方式：`git cherry-pick 8f72540 bcda405 8b11251 9ed665c`（按 fork 约定，不直接 merge master）。
+
+---
+
 ## v3.2.4-lcy.2 — 2026-06-25（fork: taicilang-lcy/a-stock-data）
 
 > **同步 upstream v3.2.3 + v3.2.4**（base 由 v3.2.2 推进到 v3.2.4），保留全部 lcy.1 的 P0/P1 修复。

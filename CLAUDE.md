@@ -1,19 +1,21 @@
 # CLAUDE.md — a-stock-data（lcy fork）
 
-> Claude Code 打开本目录时**自动加载**本文件。这是 [simonlin1212/a-stock-data](https://github.com/simonlin1212/a-stock-data) 的 fork（[taicilang-lcy/a-stock-data](https://github.com/taicilang-lcy/a-stock-data)），版本 `3.2.4-lcy.2`。
+> Claude Code 打开本目录时**自动加载**本文件。这是 [simonlin1212/a-stock-data](https://github.com/simonlin1212/a-stock-data) 的 fork（[taicilang-lcy/a-stock-data](https://github.com/taicilang-lcy/a-stock-data)），版本 `3.4.0-lcy.3`。
 
 ## 这是什么
 
-A股全栈数据 **Claude Code Skill**（单文件 `SKILL.md`）。7 层数据源 / 28 端点：行情、研报、信号、资金面、新闻、基础数据、公告。完整用法见 `SKILL.md`，完整变更见 `CHANGELOG.md`。
+A股全栈数据 **Claude Code Skill**（单文件 `SKILL.md`）。10 层数据源 / 43 端点（40 主端点 + 3 官方备胎）：行情、研报、信号、资金面、新闻、基础数据、公告、打板、ETF期权、舆情互动。完整用法见 `SKILL.md`，完整变更见 `CHANGELOG.md`。
 
-## lcy fork 相对 upstream 改了什么（v3.2.4-lcy.2）
+## lcy fork 相对 upstream 改了什么（v3.4.0-lcy.3）
 
+> **v3.4.0-lcy.3（2026-07-12 同步）**：**全量同步 upstream v3.2.5 → v3.4.0**（cherry-pick 4 个提交），base 由 v3.2.4 推进到 v3.4.0；端点 28→43、层数 7→10、数据源 13→15。**核心修复 #31**（mootdx 分钟K线参数 `category`→`frequency`，fork 此前缺失致分钟数据静默退化为日线）；新增打板/ETF期权/舆情互动三层 + 备用源韧性层（3 官方备胎函数）+ §3.6/§3.7 静默错数据修复 + 财联社复活。**冲突处一律保留 fork 更严版本**（`download_pdf` 控制字符正则、`em_get` Retry 合并、`full_valuation` `_num`、`_to_float`、`q_type` guard 全部存活，已 grep 验证）。
+>
 > **v3.2.4-lcy.2（2026-06-25 同步）**：cherry-pick upstream v3.2.3（§2.1 东财行业研报 `eastmoney_industry_reports()`，端点 27→28）+ v3.2.4（`tdx_client()` 规避 mootdx 0.11.x BESTIP bug）；因 `tdx_client()` 已从代码层根治 #26，**放宽 mootdx 上界**（`<0.11` → `>=0.10.5`）。
 
 - **P0**：`download_pdf` 路径穿越修复（#3）；新增 `requirements.txt` 锁依赖下界（`mootdx>=0.10.5` / `lxml` / `urllib3` 等）。mootdx 0.11.x 兼容性（#26）现由 upstream v3.2.4 的 `tdx_client()` 解决，故**不锁上界**。
 - **P1**：`em_get` 连接级自动重试（urllib3 Retry）；腾讯字段停牌容错（`_to_float`）；`full_valuation` EPS 按列名解析（不再靠固定 iloc）；`eastmoney_reports` 暴露 `q_type=1`（行业研报）。
 - **复审补**：requirements 补 `lxml`/`urllib3`；`full_valuation` 残留裸 float 修复；`eastmoney_reports` code guard；`download_pdf` 正则补控制字符。
-- **有意未改**：iwencai 函数（核对源码 `_claw_headers()` 头齐全、无 bug）；异常处理（防御式 `print+默认值` 是 agent skill 的合理设计，保留）；渐进式披露拆分（P0-4，82KB 单文件→scripts/+references/，多日重构，留后续 phase）。
+- **有意未改**：iwencai 函数（核对源码 `_claw_headers()` 头齐全、无 bug）；异常处理（防御式 `print+默认值` 是 agent skill 的合理设计，保留）；单文件形态（upstream v3.3.1 已官方定调长期不拆分 #21/#22/#27，fork 跟随，不再列拆分待办）。
 
 > 逐条证据见 `CHANGELOG.md`（`v3.2.4-lcy.2` 同步记录 + `v3.2.2-lcy.1` P0/P1 证据）。
 
@@ -50,7 +52,7 @@ pip install -r requirements.txt   # mootdx>=0.10.5, requests, pandas, lxml, urll
 
 ## 注意 / 已知坑
 
-- `SKILL.md` 是 82KB 单文件（渐进式披露未拆，已知技术债，P0-4 待办）。
+- `SKILL.md` 是 ~120KB 单文件——**这是 upstream 的有意产品决策**（v3.3.1 官方定调 #21/#22/#27：拷一个文件就能用、离线可携、长期不拆分）。lcy fork 跟随此形态，不再视为待拆技术债；省 token 靠 v3.3.1 收窄的 description（仅取数时加载）+ agent 按需局部读取（grep 定位章节）。
 - iwencai key 是凭证，**勿提交 git**，走环境变量。
 - 大陆住宅 IP 对东财有间歇风控（`HTTP 000`/空），非代码 bug，换网络/重试即可。
 - 早期调研曾误判"iwencai 缺请求头"——那是 grep 截断窗口的错觉，源码实际头齐全。勿重复踩。
