@@ -1,18 +1,24 @@
 ---
 name: a-stock-data
-description: 当任务需要写代码实际获取A股数据时使用——拉取行情/K线(mootdx+腾讯+百度)、研报(东财+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业)、资金面(融资融券/大宗/股东户数/分红/资金流)、新闻、财务三表/F10、公告(巨潮)、打板(涨停池/连板/炸板率)、ETF期权(T型报价/希腊字母/IV)、舆情互动(互动易/热榜/人气榜)等真实数据。十层数据源·43端点(含3官方备胎)·内嵌全部可运行代码，自包含零依赖外部文件；优先用通达信(mootdx)/腾讯(不封IP)，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。前置：mootdx（国内TCP，海外不可用）；iwencai语义搜索需key，其余免费无key——详见 requirements.txt。
+description: 当任务需要写代码实际获取A股数据时使用——拉取行情/K线(mootdx+腾讯+百度+分钟线腾讯mkline/同花顺)、研报(东财+同花顺+iwencai)、信号(热点/北向/龙虎榜/解禁/行业)、资金面(融资融券/大宗/股东户数/分红/资金流)、新闻、财务三表/F10、公告(巨潮)、打板(涨停池/连板/炸板率)、ETF期权(T型报价/希腊字母/IV)、舆情互动(互动易/热榜/人气榜)等真实数据。十层数据源·45端点(含3官方备胎)·内嵌全部可运行代码，自包含零依赖外部文件；优先用通达信(mootdx)/腾讯(不封IP)，东财接口已内置限流防封，主源被封可查「备用源速查」降级。仅在需要调用数据接口取数时使用：A股概念解释、投资观点讨论、策略问答等无需取数的话题不要加载本skill。前置：mootdx（国内TCP，海外不可用）；iwencai语义搜索需key，其余免费无key——详见 requirements.txt。
 origin: custom
-version: 3.4.0-lcy.3
+version: 3.4.0-lcy.4
 ---
 
 > 📦 项目主页：https://github.com/simonlin1212/a-stock-data — 更新、反馈、支持作者
 > 
 > 作者：Simon 林 · 抖音「Simon林」· 公众号「硅基世纪」
 
-# A股全栈数据工具包 V3.4.0-lcy.3
+# A股全栈数据工具包 V3.4.0-lcy.4
 
-十层数据架构，43 个端点实测可用（40 主端点 + 3 官方备胎，2026-07 验证），覆盖主板/中小板/科创板/ST。每类数据在「备用源速查」列有独立备胎，主源被封时可降级。
+十层数据架构，45 个端点实测可用（42 主端点 + 3 官方备胎，2026-08 验证），覆盖主板/中小板/科创板/ST。每类数据在「备用源速查」列有独立备胎，主源被封时可降级。
 
+> **V3.4.0-lcy.4（分钟K线层，2026-08-31）：**
+> - **§1.3 腾讯分钟K线 `tx_mkline_fetch_back()`**：免 key HTTP 历史 1/5/15/30/60 分钟K线（mootdx 不可用时的替代，个股/ETF 通用）。单次硬上限 800 根（传 >800 反而只回 320），第 3 参数传 **12 位锚点 `YYYYMMDDHHMM`** 向前翻页；回溯深度 m1≈1 个月 / m5≈5-6 个月 / m30、m60≈1 年（随时间漂移）。**精度警告：** 快照合成，open/close 日聚合与官方全等，但 high/low 每月约 20 天比官方日线少 1~3 tick，触及型回测会系统性低估触发率。
+> - **§1.4 同花顺 1 分钟线 `ths_m1_year()`**：`d.10jqka.com.cn/v6/line/hs_{code}/60/{year}.js`（路径 `60` 实为 1 分钟线），一次请求全年打包 ~13000 根；逐笔合成，**按日聚合 OHLC 与官方日线 54/54 天全等**，触及型回测首选。
+> - **tick/分笔结论（一句话）：** 历史逐笔**无免 key 源可取**——腾讯 `detail` 仅当日（~70 笔/页）、东财 klt=1 仅当天（beg/end 被忽略）、新浪 scale=1 仅 ~4 天。
+> - 实测标的 512400（ETF），对照 Tushare fund_daily 67 个交易日交叉验证（覆盖/单位/复权/精度）；端点 43 → 45。
+>
 > **V3.4.0（接口质量 + 备用源韧性，2026-07-11）：**
 > - **§5.2 财联社快讯复活**：旧 nodeapi 2026-05 下线后，改走官方 `v1/roll/get_roll_list` + 本地签名（`sign=md5(sha1(排序query))`，零 key），V3.2 移除的全市场电报能力恢复，与东财 7×24 互为独立备份。实测 errno=0。
 > - **新增「备用源速查 & 降级策略」章节**：十层主源→独立备胎速查表（不同域名/不同风控面）+ 3 个实测备胎函数——`dragon_tiger_backup()`（沪深交易所官方龙虎榜，含营业部席位）、`fund_flow_backup()`（新浪日度资金流）、`announcements_backup()`（深市深交所官方/沪市东财公告+PDF）。端点 40 → 43，数据源 13 → 15（新增沪深交易所官方）。
@@ -51,6 +57,8 @@ version: 3.4.0-lcy.3
 行情层（实时，不封IP）
 ├── mootdx        → K线 + 五档盘口 + 逐笔成交 (TCP 7709)
 ├── 腾讯财经 API   → PE/PB/市值/换手率/涨跌停/指数/ETF (HTTP)
+├── 腾讯分钟K线    → 历史1/5/15/30/60分钟K线，锚点翻页 (V3.4.0-lcy.4 新增，HTTP)
+├── 同花顺 1分钟线 → 逐笔合成1分钟K，日聚合OHLC与官方全等 (V3.4.0-lcy.4 新增，HTTP)
 └── 百度股市通     → K线带MA5/10/20 (V3.0 新增，HTTP)
 
 研报层
@@ -117,7 +125,9 @@ ETF期权层 (V3.3 新增)
 |---|------|--------|----|
 | 1.1 | `tdx_client()` → `.bars()` / `.quotes()` / `.transaction()` | K线(多周期,不复权) / 五档盘口 / 逐笔成交 | 通达信 |
 | 1.2 | `tencent_quote(codes)` | 实时价/PE/PB/市值/换手/涨跌停/指数/ETF | 腾讯 |
-| 1.3 | `baidu_kline_with_ma(code)` | 日K线带 MA5/10/20 | 百度 |
+| 1.3 | `tx_mkline_once()` / `tx_mkline_fetch_back(symbol, freq, start)` | 历史1/5/15/30/60分钟K线（锚点翻页，不复权） | 腾讯 |
+| 1.4 | `ths_m1_year(symbol, year)` | 1分钟K线全年打包（日聚合OHLC与官方全等，触及型回测首选） | 同花顺 |
+| 1.5 | `baidu_kline_with_ma(code)` | 日K线带 MA5/10/20 | 百度 |
 | 2.1 | `eastmoney_reports(code)` / `download_pdf(rec)` | 个股研报+评级+三年EPS / 研报PDF | 东财 |
 | 2.1 | `eastmoney_industry_reports(industry_code)` | 行业研报 | 东财 |
 | 2.2 | `ths_eps_forecast(code)` | 机构一致预期 EPS | 同花顺 |
@@ -160,7 +170,7 @@ ETF期权层 (V3.3 新增)
 | 优先级 | 数据源 | 协议 | 封 IP 风险 | 覆盖 |
 |--------|--------|------|-----------|------|
 | **1（首选）** | **mootdx（通达信）** | TCP 7709 二进制 | **不封 IP** | K线、五档盘口、逐笔成交、财务快照、F10 |
-| **2** | **腾讯财经** | HTTP GBK | **不封 IP** | 实时价、PE/PB/市值/换手率/涨跌停、指数、ETF |
+| **2** | **腾讯财经** | HTTP GBK | **不封 IP** | 实时价、PE/PB/市值/换手率/涨跌停、指数、ETF、历史分钟K线（§1.3） |
 | **3** | 新浪 / 巨潮 / 同花顺 | HTTP | 低 | 财报三表、公告、一致预期/热点 |
 | **4（仅独有数据才用）** | **东财 eastmoney** | HTTP | **有风控，会封 IP** | 见下 |
 
@@ -561,7 +571,114 @@ etf_quotes = tencent_quote(["510050", "510300"])
 
 > **踩坑提醒：** 网上很多教程把索引 43 写成 PB，实测是振幅%。PB 在索引 46。
 
-### 1.3 百度股市通 K线 — 带MA5/MA10/MA20（V3.0 新增）
+### 1.3 腾讯分钟K线 — 历史回溯（m1/m5/m15/m30/m60，锚点翻页，V3.4.0-lcy.4 新增）
+
+**核心价值：** 免 key HTTP 拿个股/ETF 历史分钟K线（mootdx TCP 不可用时的替代），单次 800 根、12 位锚点向前翻页可拼出保留期内全量。2026-08-31 用 512400（ETF）实测校准，对照 Tushare fund_daily 验证。
+
+```python
+import time
+
+import pandas as pd
+import requests
+
+def tx_mkline_once(symbol: str, freq: str, count: int = 800,
+                   anchor: str | None = None) -> list[list]:
+    """腾讯分钟K单次请求。symbol='sh512400'（带市场前缀）; freq∈{m1,m5,m15,m30,m60};
+    count<=800（传 >800 反而只回 320，别超）; anchor='YYYYMMDDHHMM' 12位 → 返回该时刻
+    之前（不含）的 count 根，用于向前翻页; anchor=None → 最新一根往后。"""
+    p = f"{symbol},{freq},{anchor if anchor else ''},{count}"
+    r = requests.get("https://ifzq.gtimg.cn/appstock/app/kline/mkline",
+                     params={"param": p},
+                     headers={"User-Agent": "Mozilla/5.0"}, timeout=20)
+    node = r.json().get("data", {}).get(symbol, {})
+    return next((v for k, v in node.items()
+                 if k.startswith("m") and isinstance(v, list)), [])
+
+def tx_mkline_fetch_back(symbol: str, freq: str, start_ymdhm: str,
+                         max_requests: int = 60, pause: float = 0.8) -> pd.DataFrame:
+    """锚点向前翻页，拉取 (start_ymdhm, now] 全部分钟K线。
+    返回 DataFrame[dt(datetime), open, close, high, low, vol(手)]，不复权。
+    腾讯不封 IP，0.8s 间隔已足够客气。"""
+    rows: dict[str, list] = {}
+    anchor = None
+    for _ in range(max_requests):
+        bars = tx_mkline_once(symbol, freq, 800, anchor)
+        if not bars:
+            break
+        fresh = sum(1 for b in bars if str(b[0]) not in rows)
+        for b in bars:
+            # bar: [YYYYMMDDHHMM, open, close, high, low, vol(手), {}, 换手率×0.001%]
+            rows[str(b[0])] = b
+        earliest = str(bars[0][0])
+        if fresh == 0 or earliest <= start_ymdhm:   # 拉过头 / 服务器保留期到头
+            break
+        anchor = earliest                            # 12位锚点，严格向前，天然无重叠
+        time.sleep(pause)
+    df = pd.DataFrame(
+        [[k, float(v[1]), float(v[2]), float(v[3]), float(v[4]), float(v[5])]
+         for k, v in sorted(rows.items())],
+        columns=["dt", "open", "close", "high", "low", "vol"])
+    df["dt"] = pd.to_datetime(df["dt"], format="%Y%m%d%H%M")
+    return df.sort_values("dt").reset_index(drop=True)
+
+# 用法: 512400 最近 3 个月 5 分钟线（4 次请求，覆盖 64 个交易日零缺失）
+m5 = tx_mkline_fetch_back("sh512400", "m5", "202606010930")
+# 用法: 1 分钟线拉到保留期极限（2026-08-31 实测回到 2026-07-31 09:30）
+m1 = tx_mkline_fetch_back("sh512400", "m1", "202607300000")
+```
+
+#### 参数与返回速查（2026-08-31 实测，回溯深度随时间漂移，用前先探）
+
+| 项 | 说明 |
+|---|---|
+| 端点 | `GET https://ifzq.gtimg.cn/appstock/app/kline/mkline?param={symbol},{freq},{anchor},{count}` |
+| 单次上限 | **800 根**（传 1600/16000 等反而只回 320，不要超） |
+| 翻页 | 第 3 参数传 **12 位锚点 `YYYYMMDDHHMM`** → 返回该时刻之前的 800 根；带横杠 `2026-06-01` 或 8 位 `20260601` 均无效（返回空） |
+| bar 结构 | `[YYYYMMDDHHMM, open, close, high, low, vol(手), {}, 换手率(×0.001%)]`，**无 amount 字段**，不复权 |
+| 日内网格 | m1 全日 241 根（09:30 竞价bar + 09:31~11:30 + 13:01~15:00）；m5 全日 48 根（09:35..11:30 + 13:05..15:00） |
+| 回溯深度 | m1 起 **2026-07-31**（≈1个月）/ m5 起 **2026-03-10** / m15 起 2026-03-03 / m30、m60 起 **2025-09-01**（≈1年） |
+
+> **⚠️ 精度警告（重要）：** 腾讯分钟K是**快照合成**，非逐笔聚合——open/close 按日聚合与官方日线全等（512400 实测 67/67 天 0 偏差），但 **high/low 每月约 20 天比官方日线少 1~3 tick**（漏分钟内瞬时极值；实证 2026-06-15 09:31 官方 high=2.100，腾讯 m5 全天只有 2.069）。**触及型回测（网格/条件单触发/止损打板）会系统性低估触发率**——要么换 §1.4 同花顺 1 分钟线（逐笔合成、聚合全等），要么给触价判定留 1~3 tick 容差。
+
+> **tick/分笔一句话结论：** 历史逐笔**无免 key HTTP 源可取**。腾讯 `stock.gtimg.cn/data/index.php?appn=detail&action=data&c=sh512400&p=N` 仅**当日**逐笔（~70 笔/页，`seq/HH:MM:SS/价/Δ/量(手)/额(元)/B|S|M`）；`web.ifzq.gtimg.cn/appstock/app/minute/query?code=sh512400` 仅当日 1 分钟快照（`date` 参数被忽略）。东财 push2his `klt=1` 仅回当天（`beg/end` 被忽略）、`klt=5` 仅 ~1.5 个月；新浪 `scale=1` 仅 ~4 天（datalen≤1023）。
+
+### 1.4 同花顺 1 分钟线 — 精度最高的免 key 分钟源（V3.4.0-lcy.4 新增）
+
+**核心价值：** 逐笔合成的 1 分钟K线，**按日聚合 OHLC 与官方日线全等（512400 实测 54/54 天 0 偏差，同口径腾讯 m5 的 high/low 有 1~3 tick 缺口）**；一次请求按年打包（~13000 根），触及型/分钟级回测首选。需 `Referer`，零 key。
+
+```python
+import json
+import re
+
+import pandas as pd
+import requests
+
+def ths_m1_year(symbol: str = "hs_512400", year: int = 2026) -> pd.DataFrame:
+    """同花顺 1 分钟线，一次拿全年。symbol 如 hs_512400。
+    路径里的 60 实为 1 分钟线（不是 60 分钟）。vol=份、amount=元。"""
+    r = requests.get(f"https://d.10jqka.com.cn/v6/line/{symbol}/60/{year}.js",
+                     headers={"User-Agent": "Mozilla/5.0",   # 缺 UA 直接返回空！
+                              "Referer": "https://stockpage.10jqka.com.cn/"},
+                     timeout=30)
+    d = json.loads(re.search(r"\((\{.*\})\)\s*$", r.text, re.S).group(1))  # JSONP 剥壳
+    rows = []
+    for line in d.get("data", "").split(";"):
+        f = line.split(",")
+        if len(f) >= 7 and f[0].isdigit() and len(f[0]) == 12:
+            # YYYYMMDDHHMM, open, high, low, close, vol(份), amount(元), ...
+            rows.append([f[0], float(f[1]), float(f[2]), float(f[3]),
+                         float(f[4]), float(f[5]), float(f[6])])
+    df = pd.DataFrame(rows, columns=["dt", "open", "high", "low", "close", "vol", "amount"])
+    df["dt"] = pd.to_datetime(df["dt"], format="%Y%m%d%H%M")
+    return df.sort_values("dt").reset_index(drop=True)
+
+# 用法: 13148 根, 2026-06-15 09:30 起至当时（1 分钟保留期 ≈ 2.5 个月）
+m1 = ths_m1_year("hs_512400", 2026)
+```
+
+> **坑：** ① 路径段 `60` 是 **1 分钟线**（v6 line 的历史遗留编号）；`last.js` 只回最近 140 根，按年文件 `{year}.js` 才是全量。② **必须带 `User-Agent` + `Referer`**——缺 UA 直接返回空响应（HTTP 200 但 len=0）。③ 字段序是 **open, high, low, close**（与腾讯 §1.3 的 open, close, high, low 不同，别混用解析器）。④ vol 单位是**份**（=100×手），amount 单位是**元**。⑤ 1 分钟保留期实测回到 2026-06-15（≈2.5 个月），更早的 1 分钟数据免 key 源均无；5 分钟及以上周期用 §1.3 腾讯（回溯更深）。
+
+### 1.5 百度股市通 K线 — 带MA5/MA10/MA20（V3.0 新增）
 
 **核心价值：** 返回时自带均线数据，无需本地计算。
 
@@ -2695,7 +2812,7 @@ if holders:
 | 数据类型 | 主源(本 skill) | 独立备胎 | 备胎端点 / 说明 |
 |---|---|---|---|
 | 实时行情+五档 | mootdx/腾讯 | 交易所官方 | 沪 `yunhq.sse.com.cn:32041/v1/sh1/snap/{code}`、深 `szse.cn/api/market/ssjjhq/getTimeData?marketId=1&code={code}`（一手五档） |
-| K线(全历史) | mootdx/百度/腾讯 | 同花顺 | `d.10jqka.com.cn/v6/line/hs_{code}/01/last.js`（01日/11周/21月/30/60分；2001至今；JSONP剥壳） |
+| K线(全历史) | mootdx/百度/腾讯 | 同花顺 | `d.10jqka.com.cn/v6/line/hs_{code}/01/last.js`（01日/11周/21月，2001至今，JSONP剥壳）。**分钟线 2026-08 实测：路径段 `60`=1分钟线（回到 ~2.5 个月前，全年一文件，见 §1.4）、`51/52`≈60分钟（~3年）、`30` 已返回空** |
 | 龙虎榜 | 东财 datacenter | 沪深交易所官方 | `dragon_tiger_backup()`（见下，含营业部席位） |
 | 个股资金流 | 东财 push2 | 新浪 | `fund_flow_backup()`（见下，日度四档单净额） |
 | 公告 | 巨潮 | 深交所官方/东财 | `announcements_backup()`（见下，深市深交所+PDF，沪市东财+PDF） |
