@@ -1,13 +1,15 @@
 # CLAUDE.md — a-stock-data（lcy fork）
 
-> Claude Code 打开本目录时**自动加载**本文件。这是 [simonlin1212/a-stock-data](https://github.com/simonlin1212/a-stock-data) 的 fork（[taicilang-lcy/a-stock-data](https://github.com/taicilang-lcy/a-stock-data)），版本 `3.4.0-lcy.3`。
+> Claude Code 打开本目录时**自动加载**本文件。这是 [simonlin1212/a-stock-data](https://github.com/simonlin1212/a-stock-data) 的 fork（[taicilang-lcy/a-stock-data](https://github.com/taicilang-lcy/a-stock-data)），版本 `3.4.0-lcy.4`。
 
 ## 这是什么
 
-A股全栈数据 **Claude Code Skill**（单文件 `SKILL.md`）。10 层数据源 / 43 端点（40 主端点 + 3 官方备胎）：行情、研报、信号、资金面、新闻、基础数据、公告、打板、ETF期权、舆情互动。完整用法见 `SKILL.md`，完整变更见 `CHANGELOG.md`。
+A股全栈数据 **Claude Code Skill**（单文件 `SKILL.md`）。10 层数据源 / 45 端点（42 主端点 + 3 官方备胎）：行情、研报、信号、资金面、新闻、基础数据、公告、打板、ETF期权、舆情互动。完整用法见 `SKILL.md`，完整变更见 `CHANGELOG.md`。
 
-## lcy fork 相对 upstream 改了什么（v3.4.0-lcy.3）
+## lcy fork 相对 upstream 改了什么（v3.4.0-lcy.4）
 
+> **v3.4.0-lcy.4（2026-08-31 分钟K线层）**：新增 §1.3 腾讯分钟K线（`ifzq.gtimg.cn/.../mkline`，单次 800 根 + 12 位锚点 `YYYYMMDDHHMM` 翻页，m1≈1个月/m5≈5-6个月/m30·m60≈1年）+ §1.4 同花顺 1 分钟线（`d.10jqka.com.cn/v6/line/hs_{code}/60/{year}.js` 路径 60 实为 1 分钟，全年一文件 ~13000 根，日聚合 OHLC 与官方日线 54/54 天全等）。**关键精度结论：** 腾讯分钟K为快照合成，high/low 每月约 20 天比官方少 1~3 tick（触及型回测会低估触发率），THS 1 分钟为逐笔合成、精度最高。tick/分笔历史无免 key 源。端点 43→45（512400 实测 + Tushare fund_daily 交叉验证）。
+>
 > **v3.4.0-lcy.3（2026-07-12 同步）**：**全量同步 upstream v3.2.5 → v3.4.0**（cherry-pick 4 个提交），base 由 v3.2.4 推进到 v3.4.0；端点 28→43、层数 7→10、数据源 13→15。**核心修复 #31**（mootdx 分钟K线参数 `category`→`frequency`，fork 此前缺失致分钟数据静默退化为日线）；新增打板/ETF期权/舆情互动三层 + 备用源韧性层（3 官方备胎函数）+ §3.6/§3.7 静默错数据修复 + 财联社复活。**冲突处一律保留 fork 更严版本**（`download_pdf` 控制字符正则、`em_get` Retry 合并、`full_valuation` `_num`、`_to_float`、`q_type` guard 全部存活，已 grep 验证）。
 >
 > **v3.2.4-lcy.2（2026-06-25 同步）**：cherry-pick upstream v3.2.3（§2.1 东财行业研报 `eastmoney_industry_reports()`，端点 27→28）+ v3.2.4（`tdx_client()` 规避 mootdx 0.11.x BESTIP bug）；因 `tdx_client()` 已从代码层根治 #26，**放宽 mootdx 上界**（`<0.11` → `>=0.10.5`）。

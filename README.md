@@ -1,8 +1,10 @@
 # a-stock-data
 
-A 股全栈数据工具包 — 10 层架构 · 43 个端点（40 主端点 + 3 官方备胎）· 15 个数据源 · 零第三方数据封装依赖
+A 股全栈数据工具包 — 10 层架构 · 45 个端点（42 主端点 + 3 官方备胎）· 15 个数据源 · 零第三方数据封装依赖
 
 一个自包含的 Skill 文件，把分散在 15 个数据源里的 A 股原始数据整合成 AI 编程助手直接能用的工具集。你不用再背 mootdx 的 K 线参数、东财的 PDF Referer 头、iwencai 的 X-Claw 鉴权——全部封装好了。主源被封还有「备用源速查」可降级。
+
+> **V3.4.0-lcy.4 分钟K线层（2026-08-31）：** ① **§1.3 腾讯分钟K线**——免 key HTTP 历史 1/5/15/30/60 分钟K线（`ifzq.gtimg.cn/.../mkline`），单次 800 根、12 位锚点 `YYYYMMDDHHMM` 向前翻页；回溯 m1≈1 个月 / m5≈5-6 个月 / m30·m60≈1 年；**精度警告**：快照合成，high/low 每月约 20 天比官方日线少 1~3 tick，触及型回测会低估触发率；② **§1.4 同花顺 1 分钟线**——`d.10jqka.com.cn/v6/line/hs_{code}/60/{year}.js` 一次全年打包 ~13000 根，逐笔合成、日聚合 OHLC 与官方日线 54/54 天全等，触及型回测首选；③ **tick/分笔历史无免 key 源可取**（腾讯 detail 仅当日）。端点 43→45（512400 实测 + Tushare fund_daily 交叉验证）。
 
 > **V3.4.0 接口质量 + 备用源韧性（2026-07-11）：** ① **财联社快讯复活**（#14 收口）——官方 v1 API + 本地签名（`md5(sha1(排序query))`，零 key），V3.2 移除的全市场电报能力恢复，与东财 7×24 互备；② **新增「备用源速查 & 降级策略」**——十层主源→独立备胎速查表 + 3 个官方备胎函数（沪深交易所官方龙虎榜 / 新浪资金流 / 深交所官方+东财公告），东财被封时不同风控面即时降级；③ **两个实测坐实的 bug 修复**——解禁接口东财改列名致 type/shares 恒空（改新列名 + 增 able_shares）、行业排名缺 `fid=f3` 致 top/bottom 非按涨幅排序；④ **深股通标注**——北向盘中披露收紧后 sgt 分钟序列不可靠，权威北向指向 HKEX 官方；⑤ **端点路由速查总表**——60+ 函数首次一页总览，agent 可按需局部读取。端点 40→43，数据源 13→15。
 >
@@ -72,9 +74,9 @@ pip install mootdx requests pandas stockstats
 
 ---
 
-## 43 个端点能力清单
+## 45 个端点能力清单
 
-> **计数口径：** 下方清单共 45 行，按端点计 43 个——「东财 行业研报」与「东财 reportapi」为**同一端点**（仅 `qType` 参数不同），「同花顺北向（历史）」为本地自缓存（非独立端点），两行不重复计数。
+> **计数口径：** 下方清单共 47 行，按端点计 45 个——「东财 行业研报」与「东财 reportapi」为**同一端点**（仅 `qType` 参数不同），「同花顺北向（历史）」为本地自缓存（非独立端点），两行不重复计数。
 
 ### 行情层（实时，不封 IP）
 
@@ -82,6 +84,8 @@ pip install mootdx requests pandas stockstats
 |------|------|
 | mootdx 行情 | K线(多周期) + 五档盘口 + 逐笔成交 + 实时报价 46 字段 |
 | 腾讯财经 | PE(TTM) / PB / 总市值 / 流通市值 / 换手率 / 涨跌停价 / 指数 / ETF |
+| **腾讯分钟K线** | 历史 1/5/15/30/60 分钟K线（锚点翻页，m1≈1个月 / m5≈5-6个月 / m30·m60≈1年，不复权；快照合成，high/low 可能少 1~3 tick）（V3.4.0-lcy.4 新增） |
+| **同花顺 1分钟线** | 逐笔合成 1 分钟K线，一次全年打包 ~13000 根，日聚合 OHLC 与官方日线全等（触及型回测首选）（V3.4.0-lcy.4 新增） |
 | **百度K线** | 日K线 + MA5/MA10/MA20 均价直接返回（V3.0 新增） |
 
 ### 研报层
@@ -421,9 +425,9 @@ Launch Claude Code and say "Check the valuation of 688017" — the skill activat
 
 ---
 
-## 43 Endpoints
+## 45 Endpoints
 
-> **Counting convention:** the tables below have 45 rows but count as 43 endpoints — "Eastmoney Industry Reports" shares **the same endpoint** as "Eastmoney reportapi" (only the `qType` parameter differs), and "THS Northbound (historical)" is a local self-built cache (not a separate endpoint); neither is double-counted.
+> **Counting convention:** the tables below have 47 rows but count as 45 endpoints — "Eastmoney Industry Reports" shares **the same endpoint** as "Eastmoney reportapi" (only the `qType` parameter differs), and "THS Northbound (historical)" is a local self-built cache (not a separate endpoint); neither is double-counted.
 
 ### Market Data (real-time, no IP ban)
 
@@ -431,6 +435,8 @@ Launch Claude Code and say "Check the valuation of 688017" — the skill activat
 |----------|------|
 | mootdx Market Data | Candlesticks (multi-period) + Level-2 order book + tick-by-tick + 46-field quote |
 | Tencent Finance | PE(TTM) / PB / Market Cap / Float Cap / Turnover / Price Limits / Index / ETF |
+| **Tencent Minute K-line** | Historical 1/5/15/30/60-min bars via anchor paging (m1≈1 month / m5≈5-6 months / m30·m60≈1 year back, unadjusted; snapshot-composed — high/low may miss 1-3 ticks vs official) (V3.4.0-lcy.4 new) |
+| **THS 1-min K-line** | Tick-composed 1-min bars, whole year in one request (~13k bars); daily-aggregated OHLC exactly matches official (best for touch-trigger backtests) (V3.4.0-lcy.4 new) |
 | **Baidu K-line** | Daily K-line + MA5/MA10/MA20 moving averages included (V3.0 new) |
 
 ### Research Reports

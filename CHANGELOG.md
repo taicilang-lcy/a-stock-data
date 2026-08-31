@@ -1,5 +1,23 @@
 # Changelog
 
+## v3.4.0-lcy.4 — 2026-08-31（fork: taicilang-lcy/a-stock-data）
+
+> **新增分钟K线层（行情层 §1.3 腾讯 mkline + §1.4 同花顺 1 分钟线），端点 43 → 45。** mootdx（国内 TCP，海外不可用）之外的免 key HTTP 分钟数据方案；512400（ETF）全量实测，对照 Tushare `fund_daily` 67 个交易日交叉验证（覆盖/单位/复权/精度）。
+
+### 新增
+- **§1.3 腾讯分钟K线 `tx_mkline_once()` / `tx_mkline_fetch_back()`**：`ifzq.gtimg.cn/appstock/app/kline/mkline?param={symbol},{m1..m60},{anchor},800`。单次硬上限 **800 根**（传 >800 反而只回 320）；翻页 = 第 3 参数传 **12 位锚点 `YYYYMMDDHHMM`**（返回该时刻之前的 800 根；带横杠/8 位日期无效返回空）。bar `[YYYYMMDDHHMM, open, close, high, low, vol(手), {}, 换手率×0.001%]`，无 amount，**不复权**；m1 全日 241 根、m5 全日 48 根。回溯深度（2026-08-31 实测）：m1 起 2026-07-31（≈1个月）/ m5 起 2026-03-10 / m15 起 2026-03-03 / m30、m60 起 2025-09-01（≈1年）。
+- **§1.4 同花顺 1 分钟线 `ths_m1_year()`**：`d.10jqka.com.cn/v6/line/hs_{code}/60/{year}.js`（路径 `60` 实为 1 分钟线；`last.js` 仅 140 根，按年文件全量 ~13000 根），需 `Referer`。字段序 `open,high,low,close`（与腾讯相反），vol=份、amount=元；1 分钟保留期回到 2026-06-15（≈2.5 个月）。
+- **端点路由速查 + Layer1 目录树 + 数据源优先级表 + 备用源速查表**（THS line 行修正：`60`=1分钟、`51/52`≈60分钟、`30` 已返回空）同步更新；原 §1.3 百度K线顺延为 §1.5。
+
+### 精度结论（512400 对照 Tushare fund_daily）
+- 腾讯分钟K为**快照合成**：open/close 日聚合与官方全等（67/67 天 0 偏差），但 **high/low 每月约 20 天比官方少 1~3 tick**（漏分钟内瞬时极值；实证 2026-06-15 09:31 官方 high=2.100、腾讯 m5 全天 2.069）。**触及型回测（网格/条件单/止损）会系统性低估触发率**——用 §1.4 或留 tick 容差。
+- 同花顺 1 分钟为逐笔合成：**日聚合 OHLC 与官方 54/54 天全等（0 偏差）**，免 key 分钟源中精度最高。
+- 单位：腾讯 vol=手；THS vol=份（=100×手）、amount=元；两源均不复权。
+- **tick/分笔历史无免 key 源**：腾讯 `detail` 仅当日（~70 笔/页）、`minute/query` 仅当日（`date` 参数被忽略）；东财 push2his `klt=1` 仅当天（`beg/end` 被忽略）、`klt=5` 仅回到 2026-07-17；新浪 `scale=1` 仅 ~4 天（datalen≤1023）。
+- 拉取函数底本：`ai_quant/docs/strategy_research/etf_grid/fetch_minute.py`（SKILL.md §1.3/§1.4 为其紧凑版）。
+
+---
+
 ## v3.4.0-lcy.3 — 2026-07-12（fork: taicilang-lcy/a-stock-data）
 
 > **全量同步 upstream v3.2.5 → v3.4.0**（base 由 v3.2.4 推进到 v3.4.0），逐个 cherry-pick 4 个 upstream 提交；**保留全部 lcy.1/lcy.2 的 P0/P1 修复**（合并冲突处一律取 fork 更严版本）。端点 28 → 43，数据源 13 → 15，层数 7 → 10。
